@@ -1,0 +1,61 @@
+// NeverMind for Android: a Trusted Web Activity, i.e. the web application opened full screen by the phone's browser.
+// There is no code here, only configuration; the interface always comes from the server.
+plugins {
+    id 'com.android.application' version '8.9.1'
+}
+
+// The address and the identifier belong to an installation, so they come from the environment (deploy/README.md).
+def packageId = System.getenv('ANDROID_PACKAGE_ID') ?: 'com.example.nevermind'
+def host = System.getenv('ANDROID_HOSTNAME') ?: 'nevermind.example.com'
+def versionNumber = (System.getenv('ANDROID_VERSION_CODE') ?: '1').toInteger()
+def keystore = System.getenv('ANDROID_KEYSTORE_FILE')
+
+android {
+    namespace 'nevermind.twa'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId packageId
+        minSdk 24
+        targetSdk 36
+        versionCode versionNumber
+        versionName "${providers.gradleProperty('nevermind.versionBase').get()}.${versionNumber}"
+
+        resValue 'string', 'hostName', host
+        // The page reads "apk" to tell the user about a newer version (src/web/src/lib/install.ts).
+        resValue 'string', 'launchUrl', "https://${host}/?apk=${versionNumber}"
+        resValue 'string', 'webManifestUrl', "https://${host}/manifest.webmanifest"
+        resValue 'string', 'providerAuthority', "${packageId}.fileprovider"
+        resValue 'string', 'assetStatements',
+            "[{\\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": {\\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"https://${host}\\\"}}]"
+    }
+
+    if (keystore) {
+        signingConfigs {
+            release {
+                storeFile file(keystore)
+                storeType 'PKCS12'
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias 'nevermind'
+                keyPassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            // Without a key the build still works, but the APK is unsigned and cannot be installed.
+            if (keystore) signingConfig signingConfigs.release
+        }
+    }
+
+    buildFeatures {
+        resValues true
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2'
+}

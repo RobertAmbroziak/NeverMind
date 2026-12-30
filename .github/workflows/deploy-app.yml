@@ -1,0 +1,60 @@
+# Frontend, API and database migrations: tests, then docker compose on the VPS.
+name: Deploy app
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - src/**
+      - tests/**
+      - deploy/**
+      - .dockerignore
+      - .github/workflows/deploy-app.yml
+      - .github/actions/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-app
+  cancel-in-progress: false
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: test
+    # Skipped until the server is configured (deploy/README.md).
+    if: github.ref == 'refs/heads/main' && vars.VPS_SSH_HOST != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/vps-ssh
+        with:
+          host: ${{ vars.VPS_SSH_HOST }}
+          port: ${{ vars.VPS_SSH_PORT }}
+          user: ${{ vars.VPS_SSH_USER }}
+          private_key: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
+          known_hosts: ${{ secrets.VPS_SSH_KNOWN_HOSTS }}
+      - name: Update the stack
+        env:
+          APP_PATH: ${{ vars.VPS_APP_PATH }}
+        run: |
+          ssh vps "bash -s -- '$APP_PATH' '$GITHUB_SHA'" <<'REMOTE'
+          set -euo pipefail
+          cd "$1"
+          git fetch --quiet origin main
+          git switch --quiet main
+          # Exactly the tested revision; a newer one waits for its own run.
+          git merge --ff-only "$2"
+          cd deploy
+          [ -f .env ] || { echo "Missing deploy/.env on the server" >&2; exit 1; }
+          docker compose --profile tunnel config --quiet
+          docker compose --profile tunnel up -d --build --wait --wait-timeout 180 api web cloudflared
+          docker image prune -f >/dev/null
+          docker compose ps
+          curl -fsS "http://127.0.0.1:$(sed -n 's/^HTTP_PORT=//p' .env | grep . || echo 8088)/api/health"
+          REMOTE
