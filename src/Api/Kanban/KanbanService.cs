@@ -14,13 +14,13 @@ public sealed record BoardDto(Guid Id, string Name, string Icon, List<ColumnDto>
 
 public sealed record ColumnDto(Guid Id, string Name, bool IsDoneColumn, List<TaskDto> Tasks);
 
-public sealed record TaskDto(Guid Id, Guid ColumnId, string Title, string? Note, DateOnly? DueDate, TimeOnly? DueTime, TaskPriority Priority, bool Done);
+public sealed record TaskDto(Guid Id, Guid ColumnId, string Title, string? Note, DateOnly? DueDate, TimeOnly? DueTime, TaskPriority Priority, TaskColor Color, bool Done);
 
 public sealed record ColumnRequest(string? Name);
 
 public sealed record NewTaskRequest(Guid ColumnId, string? Title);
 
-public sealed record TaskRequest(string? Title, string? Note, DateOnly? DueDate, TimeOnly? DueTime, TaskPriority Priority);
+public sealed record TaskRequest(string? Title, string? Note, DateOnly? DueDate, TimeOnly? DueTime, TaskPriority Priority, TaskColor Color = TaskColor.None);
 
 /// <param name="Index">Place among the other tasks of the target column.</param>
 public sealed record MoveTaskRequest(Guid ColumnId, int Index);
@@ -28,7 +28,7 @@ public sealed record MoveTaskRequest(Guid ColumnId, int Index);
 public sealed record TaskFilter(string? Search, DateOnly? DueUntil, bool IncludeDone, int Limit);
 
 /// <summary>A task found across boards, with the names of its board and column.</summary>
-public sealed record FoundTaskDto(Guid Id, string Title, Guid BoardId, string Board, string Column, DateOnly? DueDate, TimeOnly? DueTime, TaskPriority Priority, bool Done);
+public sealed record FoundTaskDto(Guid Id, string Title, Guid BoardId, string Board, string Column, DateOnly? DueDate, TimeOnly? DueTime, TaskPriority Priority, TaskColor Color, bool Done);
 
 /// <summary>
 /// Boards of the signed-in user. Shared by the web app (KanbanModule) and AI assistants (KanbanTools).
@@ -135,7 +135,7 @@ public sealed class KanbanService(CurrentUser me, AppDbContext db)
             tasks = tasks.Where(t => t.Title.ToLower().Contains(text) || (t.Note != null && t.Note.ToLower().Contains(text)));
         }
         return tasks.OrderBy(t => t.DueDate == null).ThenBy(t => t.DueDate).ThenBy(t => t.CreatedAtUtc).Take(Math.Clamp(filter.Limit, 1, 200))
-            .Select(t => new FoundTaskDto(t.Id, t.Title, t.Column.BoardId, t.Column.Board.Name, t.Column.Name, t.DueDate, t.DueTime, t.Priority, t.DoneAtUtc != null))
+            .Select(t => new FoundTaskDto(t.Id, t.Title, t.Column.BoardId, t.Column.Board.Name, t.Column.Name, t.DueDate, t.DueTime, t.Priority, t.Color, t.DoneAtUtc != null))
             .ToListAsync(ct);
     }
 
@@ -215,11 +215,13 @@ public sealed class KanbanService(CurrentUser me, AppDbContext db)
         if (request.Title?.Trim().Length is not (>= 1 and <= 200)) throw new ModuleException(L.T("Podaj tytuł (do 200 znaków).", "Enter a title (up to 200 characters)."));
         if (request.Note?.Length > 4000) throw new ModuleException(L.T("Notatka może mieć do 4000 znaków.", "A note can have up to 4000 characters."));
         if (!Enum.IsDefined(request.Priority)) throw new ModuleException(L.T("Nieznany priorytet.", "Unknown priority."));
+        if (!Enum.IsDefined(request.Color)) throw new ModuleException(L.T("Nieznany kolor.", "Unknown colour."));
         task.Title = request.Title.Trim();
         task.Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
         task.DueDate = request.DueDate;
         task.DueTime = request.DueDate is null ? null : request.DueTime;
         task.Priority = request.Priority;
+        task.Color = request.Color;
     }
 
     private async Task<Board> FindBoardAsync(Guid id, CancellationToken ct)
@@ -246,7 +248,7 @@ public sealed class KanbanService(CurrentUser me, AppDbContext db)
     private static BoardDto ToDto(Board b) => new(b.Id, b.Name, b.Icon, b.Columns.OrderBy(c => c.Position)
         .Select(c => new ColumnDto(c.Id, c.Name, c.IsDoneColumn, c.Tasks.OrderBy(t => t.Position).Select(ToDto).ToList())).ToList());
 
-    private static TaskDto ToDto(BoardTask t) => new(t.Id, t.ColumnId, t.Title, t.Note, t.DueDate, t.DueTime, t.Priority, t.DoneAtUtc is not null);
+    private static TaskDto ToDto(BoardTask t) => new(t.Id, t.ColumnId, t.Title, t.Note, t.DueDate, t.DueTime, t.Priority, t.Color, t.DoneAtUtc is not null);
 
     private static string Icon(string? icon) => icon is not null && Icons.Contains(icon) ? icon : "folder";
 

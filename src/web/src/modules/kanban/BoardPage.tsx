@@ -140,7 +140,7 @@ export function BoardPage() {
             />
           ))}
         </div>
-        <DragOverlay>{dragged && <div className="task task--overlay"><span className="task__title">{dragged.title}</span></div>}</DragOverlay>
+        <DragOverlay>{dragged && <div className={cx("task task--overlay", `color--${dragged.color}`)}><span className="task__title">{dragged.title}</span></div>}</DragOverlay>
       </DndContext>
     </div>
   );
@@ -173,7 +173,7 @@ function ColumnView({ column, tasks, boardId, editing, dragDisabled, onAdd, onDo
   return (
     <section className={cx("column", isOver && "column--over")} aria-label={column.name}>
       <header className="column__head">
-        <h2>{column.name}</h2>
+        <h2 title={column.name}>{column.name}</h2>
         <span>{column.tasks.length}</span>
         {editing && (
           <>
@@ -207,7 +207,7 @@ function TaskCard({ task, boardId, dragDisabled, onDone }: { task: Task; boardId
   return (
     <li
       ref={setNodeRef}
-      className={cx("task", task.done && "task--done", isDragging && "task--dragging")}
+      className={cx("task", `color--${task.color}`, task.done && "task--done", isDragging && "task--dragging")}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       {...listeners}
     >

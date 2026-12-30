@@ -2,6 +2,9 @@ import { request } from "../../lib/api";
 
 export type Priority = "low" | "normal" | "high";
 
+export const TASK_COLORS = ["none", "red", "orange", "yellow", "green", "blue", "purple"] as const;
+export type TaskColor = (typeof TASK_COLORS)[number];
+
 export interface BoardSummary {
   id: string;
   name: string;
@@ -17,6 +20,7 @@ export interface Task {
   dueDate: string | null;
   dueTime: string | null;
   priority: Priority;
+  color: TaskColor;
   done: boolean;
 }
 
@@ -34,7 +38,7 @@ export interface Board {
   columns: Column[];
 }
 
-export type TaskInput = Pick<Task, "title" | "note" | "dueDate" | "dueTime" | "priority">;
+export type TaskInput = Pick<Task, "title" | "note" | "dueDate" | "dueTime" | "priority" | "color">;
 
 const base = "/api/kanban";
 
