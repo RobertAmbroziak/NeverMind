@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Api/NeverMind.Api.csproj" />
+    <Project Path="src/Data/NeverMind.Data.csproj" />
+    <Project Path="src/Migrations.PostgreSql/NeverMind.Migrations.PostgreSql.csproj" />
+    <Project Path="src/Migrations.SqlServer/NeverMind.Migrations.SqlServer.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/NeverMind.Tests/NeverMind.Tests.csproj" />
+  </Folder>
+</Solution>

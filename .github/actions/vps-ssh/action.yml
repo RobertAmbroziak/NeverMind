@@ -1,0 +1,37 @@
+name: Connect to the VPS
+description: Prepares "ssh vps". The host key must be known in advance, so nobody can pretend to be the server.
+inputs:
+  host: { description: Server address, required: true }
+  port: { description: SSH port, required: true }
+  user: { description: SSH user, required: true }
+  private_key: { description: Private key used only for deployments, required: true }
+  known_hosts: { description: Output of ssh-keyscan checked by the owner, required: true }
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        SSH_HOST: ${{ inputs.host }}
+        SSH_PORT: ${{ inputs.port }}
+        SSH_USER: ${{ inputs.user }}
+        SSH_KEY: ${{ inputs.private_key }}
+        SSH_KNOWN_HOSTS: ${{ inputs.known_hosts }}
+      run: |
+        for name in SSH_HOST SSH_PORT SSH_USER SSH_KEY SSH_KNOWN_HOSTS; do
+          [ -n "${!name}" ] || { echo "Missing setting: $name (see deploy/README.md)" >&2; exit 1; }
+        done
+        install -d -m 700 ~/.ssh
+        printf '%s\n' "$SSH_KEY" > ~/.ssh/vps_key
+        printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/vps_known_hosts
+        chmod 600 ~/.ssh/vps_key ~/.ssh/vps_known_hosts
+        cat >> ~/.ssh/config <<CONFIG
+        Host vps
+          HostName $SSH_HOST
+          Port $SSH_PORT
+          User $SSH_USER
+          IdentityFile ~/.ssh/vps_key
+          IdentitiesOnly yes
+          BatchMode yes
+          StrictHostKeyChecking yes
+          UserKnownHostsFile ~/.ssh/vps_known_hosts
+        CONFIG

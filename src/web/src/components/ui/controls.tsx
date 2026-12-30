@@ -1,0 +1,90 @@
+import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { cx } from "../../lib/cx";
+import { tr } from "../../i18n";
+import { Icon, type IconName } from "./Icon";
+
+export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (checked: boolean) => void; label: string; disabled?: boolean }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled} className="switch" onClick={() => onChange(!checked)}>
+      <span className="switch__thumb" />
+    </button>
+  );
+}
+
+export function CheckBox({ checked, onChange, label }: { checked: boolean; onChange: (checked: boolean) => void; label: string }) {
+  return (
+    <button type="button" role="checkbox" aria-checked={checked} aria-label={label} className="check" onClick={() => onChange(!checked)}>
+      <span className="check__box">{checked && <Icon name="check" size={16} />}</span>
+    </button>
+  );
+}
+
+/** Pills: one choice, or several when `selected` is a list. */
+export function Chips<T extends string | number>({ options, selected, onSelect, label }: {
+  options: { id: T; label: string }[];
+  selected: T | readonly T[];
+  onSelect: (id: NoInfer<T>) => void;
+  label: string;
+}) {
+  return (
+    <div className="pills" role="group" aria-label={label}>
+      {options.map((o) => {
+        const on = Array.isArray(selected) ? selected.includes(o.id) : selected === o.id;
+        return (
+          <button key={o.id} type="button" className={cx("pill", on && "pill--on")} aria-pressed={on} onClick={() => onSelect(o.id)}>
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** A row of a list: icon, title with a second line, and a control or an arrow on the right. */
+export function Row({ icon, title, meta, to, end, tone }: {
+  icon: IconName;
+  title: ReactNode;
+  meta?: ReactNode;
+  to?: string;
+  end?: ReactNode;
+  tone?: "overdue";
+}) {
+  const body = (
+    <>
+      <span className="row__icon"><Icon name={icon} /></span>
+      <span className="row__text">
+        <span className="row__title">{title}</span>
+        {meta && <span className={cx("row__meta", tone === "overdue" && "row__meta--overdue")}>{meta}</span>}
+      </span>
+      {to && !end && <Icon name="forward" size={18} />}
+    </>
+  );
+  return (
+    <div className="row">
+      {to ? <Link className="row__main" to={to}>{body}</Link> : <div className="row__main">{body}</div>}
+      {end && <div className="row__end">{end}</div>}
+    </div>
+  );
+}
+
+export function Fab({ to, onClick, label }: { to?: string; onClick?: () => void; label: string }) {
+  return to
+    ? <Link className="fab" to={to} aria-label={label}><Icon name="plus" size={26} /></Link>
+    : <button type="button" className="fab" aria-label={label} onClick={onClick}><Icon name="plus" size={26} /></button>;
+}
+
+export function Empty({ icon, children }: { icon: IconName; children: ReactNode }) {
+  return <div className="empty"><Icon name={icon} size={36} /><p>{children}</p></div>;
+}
+
+/** What to show before the first data arrives. */
+export function LoadState({ error, reload }: { error: string | null; reload: () => void }) {
+  if (!error) return <div className="page-loader" role="status"><span className="spinner spinner--lg" /><span>{tr("Ładowanie…", "Loading…")}</span></div>;
+  return (
+    <div className="empty" role="alert">
+      <p>{error}</p>
+      <button type="button" className="btn btn--secondary" onClick={reload}><span>{tr("Spróbuj ponownie", "Try again")}</span></button>
+    </div>
+  );
+}

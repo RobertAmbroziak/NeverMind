@@ -1,0 +1,129 @@
+# NeverMind in Docker: PostgreSQL + migrations + API + Nginx with the frontend + Cloudflare Tunnel.
+# On your computer:  docker compose up -d --build                    -> http://localhost:8088
+# On the VPS:        docker compose --profile tunnel up -d --build   -> your domain, no open ports needed
+name: nevermind
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nevermind
+      POSTGRES_USER: nevermind_owner
+      POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:?Set DB_OWNER_PASSWORD in .env}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?Set DB_APP_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./init-runtime-user.sql:/docker-entrypoint-initdb.d/10-runtime-user.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U nevermind_owner -d nevermind"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+    networks: [backend]
+    logging: *default-logging
+
+  migrate:
+    build: { context: .., dockerfile: deploy/Dockerfile, target: migrate }
+    restart: "no"
+    environment:
+      DOTNET_gcServer: "0"
+      Database__Provider: PostgreSql
+      ConnectionStrings__Default: Host=postgres;Database=nevermind;Username=nevermind_owner;Password=${DB_OWNER_PASSWORD:?Set DB_OWNER_PASSWORD in .env}
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [backend]
+    logging: *default-logging
+
+  # Exactly one instance: the reminder scheduler runs inside it.
+  api:
+    build: { context: .., dockerfile: deploy/Dockerfile, target: api }
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_HTTP_PORTS: "8080"
+      DOTNET_gcServer: "0"
+      Database__Provider: PostgreSql
+      ConnectionStrings__Default: Host=postgres;Database=nevermind;Username=nevermind_app;Password=${DB_APP_PASSWORD:?Set DB_APP_PASSWORD in .env}
+      Jwt__Key: ${JWT_KEY:?Set JWT_KEY in .env}
+      App__FrontendUrl: ${PUBLIC_ORIGIN:?Set PUBLIC_ORIGIN in .env}
+      App__PublicApiUrl: ${PUBLIC_ORIGIN:?Set PUBLIC_ORIGIN in .env}
+      App__AllowedOrigins: ${PUBLIC_ORIGIN:?Set PUBLIC_ORIGIN in .env}
+      Mcp__Enabled: ${MCP_ENABLED:-true}
+      Push__Subject: mailto:${CONTACT_EMAIL:?Set CONTACT_EMAIL in .env}
+      Proxy__Enabled: "true"
+      Proxy__KnownProxies__0: 172.30.40.10
+      DataProtection__KeysPath: /app/keys
+      Email__Smtp__Host: ${SMTP_HOST:-}
+      Email__Smtp__Port: ${SMTP_PORT:-587}
+      Email__Smtp__User: ${SMTP_USER:-}
+      Email__Smtp__Password: ${SMTP_PASSWORD:-}
+      Email__Smtp__FromAddress: ${SMTP_FROM:-}
+      Email__Smtp__UseStartTls: ${SMTP_STARTTLS:-true}
+      Authentication__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
+      Authentication__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
+      Authentication__Facebook__AppId: ${FACEBOOK_APP_ID:-}
+      Authentication__Facebook__AppSecret: ${FACEBOOK_APP_SECRET:-}
+    volumes:
+      # Losing this volume invalidates email links and push subscriptions of all devices.
+      - api-keys:/app/keys
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 15s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    networks: [backend]
+    logging: *default-logging
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: web
+      args:
+        VITE_OPERATOR_NAME: ${OPERATOR_NAME:?Set OPERATOR_NAME in .env}
+        VITE_CONTACT_EMAIL: ${CONTACT_EMAIL:?Set CONTACT_EMAIL in .env}
+        VITE_HOSTING_PROVIDER: ${HOSTING_PROVIDER:?Set HOSTING_PROVIDER in .env}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${HTTP_PORT:-8088}:8080"
+    volumes:
+      - ./downloads:/srv/downloads:ro
+    depends_on:
+      api: { condition: service_healthy }
+    networks:
+      backend: { ipv4_address: 172.30.40.10 }
+    logging: *default-logging
+
+  cloudflared:
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on: [web]
+    networks: [backend]
+    logging: *default-logging
+
+networks:
+  # Fixed addresses, because the API trusts only the web container. Must not overlap other networks on the server.
+  backend:
+    ipam:
+      config:
+        - subnet: 172.30.40.0/24
+          gateway: 172.30.40.1
+
+volumes:
+  postgres-data:
+  api-keys:
