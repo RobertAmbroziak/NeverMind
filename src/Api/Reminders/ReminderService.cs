@@ -40,6 +40,14 @@ public sealed class ReminderService(AppDbContext db)
         return true;
     }
 
+    public async Task<bool> CancelSnoozeAsync(Reminder r, DateOnly date, CancellationToken ct)
+    {
+        if (r.Occurrences.Find(o => o.Date == date) is not { } occurrence) return false;
+        occurrence.SnoozedUntilUtc = null;
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
+
     /// <summary>The time zone moves every planned notification.</summary>
     public async Task RescheduleAllAsync(Guid userId, TimeZoneInfo zone, CancellationToken ct)
     {

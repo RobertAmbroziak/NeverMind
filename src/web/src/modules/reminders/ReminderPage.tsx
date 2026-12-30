@@ -71,10 +71,12 @@ export function ReminderPage() {
       {open.map((o) => (
         <Card key={o.date} eyebrow={o.date < today ? tr("Zaległe", "Overdue") : tr("Najbliższy termin", "Next date")} title={relativeDate(o.date)}>
           {o.snoozedUntilUtc && (
-            <p className="muted">{tr("Odłożone do", "Snoozed until")} {new Date(o.snoozedUntilUtc).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" })}</p>
+            <p className="snoozed" role="status"><Icon name="bell" size={18} /> {tr("Odłożone. Przypomnę", "Snoozed. Next reminder:")} {new Date(o.snoozedUntilUtc).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" })}</p>
           )}
           <div className="two">
-            {o.date <= today
+            {o.snoozedUntilUtc
+              ? <Button variant="secondary" disabled={busy} onClick={() => void run(() => remindersApi.cancelSnooze(id, o.date))}>{tr("Anuluj odłożenie", "Cancel snooze")}</Button>
+              : o.date <= today
               ? <Button variant="secondary" disabled={busy || !r.pushEnabled} onClick={() => void run(() => remindersApi.snooze(id, o.date, 60))}>{tr("Odłóż o godzinę", "Snooze an hour")}</Button>
               : <span />}
             <Button disabled={busy} icon={<Icon name="check" size={18} />} onClick={() => void run(() => remindersApi.setDone(id, o.date, true))}>{tr("Wykonane", "Done")}</Button>

@@ -39,7 +39,7 @@ function show(message: PushMessage): Promise<void> {
     data: message,
     actions: message.token
       ? [
-          { action: "snooze", title: pl ? "Odłóż (15 min)" : "Snooze (15 min)" },
+          { action: "snooze", title: pl ? "Odłóż o godzinę" : "Snooze an hour" },
           { action: "done", title: pl ? "Wykonane" : "Done" },
         ]
       : [],
@@ -65,13 +65,33 @@ async function act(message: PushMessage, action: string): Promise<void> {
       body: JSON.stringify({ token: message.token, action }),
     });
     if (!response.ok) throw new Error(String(response.status));
+    const { snoozedUntilUtc } = (await response.json()) as { snoozedUntilUtc: string | null };
     for (const client of await self.clients.matchAll({ type: "window", includeUncontrolled: true })) client.postMessage("changed");
+    if (action === "snooze" && snoozedUntilUtc) await confirmSnooze(message, snoozedUntilUtc);
   } catch {
     // Never lose a tap silently: bring the notification back with an explanation.
     await show({
       ...message,
       body: message.lang === "en" ? "Could not save. Check your connection and try again." : "Nie udało się zapisać. Sprawdź internet i spróbuj ponownie.",
     });
+  }
+}
+
+/** A tap on "Snooze" would otherwise only make the notification disappear. Closes by itself after a few seconds. */
+async function confirmSnooze(message: PushMessage, until: string): Promise<void> {
+  const en = message.lang === "en";
+  const time = new Date(until).toLocaleTimeString(en ? "en-GB" : "pl-PL", { hour: "2-digit", minute: "2-digit" });
+  await self.registration.showNotification(message.title, {
+    body: `${en ? "Snoozed until" : "Odłożone do"} ${time}`,
+    icon: "/icons/icon-192.png",
+    badge: "/icons/badge.png",
+    tag: message.tag,
+    silent: true,
+    data: { ...message, token: null },
+  });
+  await new Promise((resolve) => setTimeout(resolve, 5000));
+  for (const n of await self.registration.getNotifications({ tag: message.tag })) {
+    if ((n.data as PushMessage).token === null) n.close();
   }
 }
 

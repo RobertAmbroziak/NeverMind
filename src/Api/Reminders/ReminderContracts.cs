@@ -40,6 +40,8 @@ public sealed record PushToggleRequest(bool Enabled);
 
 public sealed record SnoozeRequest(int Minutes);
 
+public sealed record PushActionResult(DateTime? SnoozedUntilUtc);
+
 public sealed record ReminderSettingsDto(TimeOnly DefaultTime, List<int> DefaultAlerts);
 
 public sealed record PushActionRequest(string? Token, string? Action);
