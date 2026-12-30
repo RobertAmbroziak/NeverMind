@@ -13,6 +13,13 @@ import { AlertPicker } from "./AlertPicker";
 import { remindersApi, type ReminderInput, type ReminderKind, type RepeatUnit } from "./api";
 import { unitName } from "./format";
 
+/** Also the title of a reminder saved without one. */
+const kindName = (kind: ReminderKind) => ({
+  general: tr("Przypomnienie", "Reminder"),
+  payment: tr("Płatność", "Payment"),
+  anniversary: tr("Rocznica / urodziny", "Anniversary / birthday"),
+})[kind];
+
 const USUAL_REPEAT: Record<ReminderKind, RepeatUnit> = { general: "none", payment: "month", anniversary: "year" };
 
 export function ReminderFormPage() {
@@ -58,7 +65,7 @@ function ReminderForm({ id, initial }: { id?: string; initial: ReminderInput }) 
     setBusy(true);
     setError(null);
     try {
-      const body: ReminderInput = { ...form, time: `${form.time}:00`, amount: form.kind === "payment" ? value : null, interval: Number(interval) || 0 };
+      const body: ReminderInput = { ...form, title: form.title.trim() || kindName(form.kind), time: `${form.time}:00`, amount: form.kind === "payment" ? value : null, interval: Number(interval) || 0 };
       const saved = id ? await remindersApi.update(id, body) : await remindersApi.create(body);
       navigate(id ? `/przypomnienia/${saved.id}` : "/przypomnienia", { replace: true });
     } catch (err) {
@@ -69,7 +76,7 @@ function ReminderForm({ id, initial }: { id?: string; initial: ReminderInput }) 
 
   return (
     <form className="stack-lg" onSubmit={onSubmit}>
-      <Field label={tr("Tytuł", "Title")} value={form.title} maxLength={200} required autoFocus={!id} placeholder={tr("np. Rachunek za internet", "e.g. Internet bill")} onChange={(e) => set({ title: e.target.value })} />
+      <Field label={tr("Tytuł (opcjonalnie)", "Title (optional)")} value={form.title} maxLength={200} autoFocus={!id} placeholder={tr("np. Rachunek za internet", "e.g. Internet bill")} onChange={(e) => set({ title: e.target.value })} />
 
       <Chips
         label={tr("Rodzaj", "Kind")}
@@ -77,8 +84,8 @@ function ReminderForm({ id, initial }: { id?: string; initial: ReminderInput }) 
         onSelect={setKind}
         options={[
           { id: "general", label: tr("Ogólne", "General") },
-          { id: "payment", label: tr("Płatność", "Payment") },
-          { id: "anniversary", label: tr("Rocznica / urodziny", "Anniversary / birthday") },
+          { id: "payment", label: kindName("payment") },
+          { id: "anniversary", label: kindName("anniversary") },
         ]}
       />
       {form.kind === "payment" && <Field label={tr("Kwota (zł, opcjonalnie)", "Amount (PLN, optional)")} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />}
@@ -118,7 +125,7 @@ function ReminderForm({ id, initial }: { id?: string; initial: ReminderInput }) 
         )}
       </fieldset>
 
-      <Row icon="bell" title={tr("Powiadomienia push", "Push notifications")} end={<Switch label={tr("Powiadomienia push", "Push notifications")} checked={form.pushEnabled} onChange={(pushEnabled) => set({ pushEnabled })} />} />
+      <Row icon="bell" title={tr("Powiadomienia push", "Push notifications")} meta={form.pushEnabled ? tr("Telefon przypomni o terminie", "The phone will remind you") : tr("Tylko na liście, bez powiadomień", "Only on the list, no notifications")} end={<Switch label={tr("Powiadomienia push", "Push notifications")} checked={form.pushEnabled} onChange={(pushEnabled) => set({ pushEnabled })} />} />
       {form.pushEnabled && <AlertPicker value={form.alerts} onChange={(alerts) => set({ alerts })} />}
 
       <label className="field">

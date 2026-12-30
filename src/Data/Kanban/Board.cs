@@ -11,6 +11,18 @@ public enum TaskPriority
     High,
 }
 
+/// <summary>Lets the user group tasks at a glance; the meaning of a colour is up to them.</summary>
+public enum TaskColor
+{
+    None,
+    Red,
+    Orange,
+    Yellow,
+    Green,
+    Blue,
+    Purple,
+}
+
 public class Board
 {
     public Guid Id { get; set; }
@@ -62,6 +74,8 @@ public class BoardTask
     public TimeOnly? DueTime { get; set; }
 
     public TaskPriority Priority { get; set; } = TaskPriority.Normal;
+
+    public TaskColor Color { get; set; }
 
     public int Position { get; set; }
 

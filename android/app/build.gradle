@@ -1,5 +1,5 @@
 // NeverMind for Android: a Trusted Web Activity, i.e. the web application opened full screen by the phone's browser.
-// There is no code here, only configuration; the interface always comes from the server.
+// The interface always comes from the server; the only code here decides how loud the notifications are.
 plugins {
     id 'com.android.application' version '8.9.1'
 }

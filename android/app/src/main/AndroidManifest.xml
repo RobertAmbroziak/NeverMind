@@ -58,7 +58,7 @@
         <!-- Push notifications are shown as coming from NeverMind instead of the browser. -->
         <activity android:name="com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity" />
         <service
-            android:name="com.google.androidbrowserhelper.trusted.DelegationService"
+            android:name="nevermind.twa.ReminderNotificationService"
             android:exported="true">
             <meta-data android:name="android.support.customtabs.trusted.SMALL_ICON" android:resource="@drawable/ic_notification" />
             <intent-filter>

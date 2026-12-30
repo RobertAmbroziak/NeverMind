@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">NeverMind</string>
+    <string name="channel_reminders">Przypomnienia</string>
     <color name="background">#0E0F0E</color>
     <color name="icon_background">#191C14</color>
 </resources>

@@ -704,6 +704,9 @@ namespace NeverMind.Migrations.PostgreSql.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<int>("Color")
+                        .HasColumnType("integer");
+
                     b.Property<Guid>("ColumnId")
                         .HasColumnType("uuid");
 

@@ -102,7 +102,7 @@ Wymaga adresu HTTPS, czyli wdrożonej aplikacji.
 - **Android, APK:** link w stopce. Telefon poprosi o zgodę na instalację spoza sklepu.
 - **iPhone:** Safari → Udostępnij → „Do ekranu początkowego”. Powiadomienia działają dopiero z tej ikony.
 
-Projekt APK jest w `android/`: to okno (TWA) na stronę, bez własnego kodu.
+Projekt APK jest w `android/`: to okno (TWA) na stronę. Jedyny własny kod ustawia dźwięk i wibrację powiadomień.
 
 ## Nowy moduł
 
