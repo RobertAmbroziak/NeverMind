@@ -109,6 +109,12 @@ public sealed class RemindersModule : IAppModule
             return r is not null && await service.SnoozeAsync(r, date, request.Minutes, ct) ? Results.NoContent() : NotFound();
         });
 
+        group.MapDelete("/{id:guid}/occurrences/{date}/snooze", async (Guid id, DateOnly date, CurrentUser me, ReminderService service, CancellationToken ct) =>
+        {
+            var r = await service.FindAsync(me.Id, id, ct);
+            return r is not null && await service.CancelSnoozeAsync(r, date, ct) ? Results.NoContent() : NotFound();
+        });
+
         group.MapGet("/settings", async (CurrentUser me, AppDbContext db, CancellationToken ct) =>
         {
             var settings = await db.Set<ReminderSettings>().FindAsync([me.Id], ct) ?? new ReminderSettings();
@@ -141,10 +147,11 @@ public sealed class RemindersModule : IAppModule
             {
                 "done" => await service.SetDoneAsync(r, target.Date, true,
                     UserTime.Zone(await db.Users.Where(u => u.Id == r.UserId).Select(u => u.TimeZoneId).SingleAsync(ct)), ct),
-                "snooze" => await service.SnoozeAsync(r, target.Date, 15, ct),
+                "snooze" => await service.SnoozeAsync(r, target.Date, 60, ct),
                 _ => false,
             };
-            return ok ? Results.NoContent() : NotFound();
+            // The service worker confirms the snooze with this time.
+            return ok ? Results.Ok(new PushActionResult(r.Occurrences.Find(o => o.Date == target.Date)?.SnoozedUntilUtc)) : NotFound();
         }).AllowAnonymous();
     }
 

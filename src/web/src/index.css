@@ -197,6 +197,7 @@ textarea.field__input { resize: vertical; }
 .links-row, .switch-line { text-align: center; color: var(--muted); }
 .legal { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; padding-top: 14px; font-size: 0.85rem; }
 .legal a { color: var(--muted); padding: 6px 0; }
+.snoozed { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border: 1px solid var(--accent-strong); border-radius: 14px; color: var(--accent-strong); font-weight: 600; }
 .apk-link { display: flex; flex-basis: 100%; justify-content: center; align-items: center; gap: 8px; min-height: 44px; }
 .legal .apk-link { color: var(--accent-strong); }
 .dialog { width: min(420px, calc(100% - 32px)); padding: 22px; border-radius: 22px; border: 1px solid var(--line); background: var(--surface); color: var(--text); }
