@@ -4,7 +4,7 @@ import { PageHeader } from "../../components/layout/PageHeader";
 import { Alert } from "../../components/ui/Alert";
 import { Button } from "../../components/ui/Button";
 import { LoadState } from "../../components/ui/controls";
-import { Field } from "../../components/ui/Field";
+import { TimeField } from "../../components/ui/TimeField";
 import { tr } from "../../i18n";
 import { shortTime } from "../../lib/dates";
 import { errorMessage } from "../../lib/errors";
@@ -40,7 +40,7 @@ function DefaultsForm({ initial }: { initial: ReminderSettings }) {
 
   return (
     <div className="stack-lg">
-      <Field label={tr("Godzina", "Time")} type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+      <TimeField label={tr("Godzina", "Time")} value={time} onChange={setTime} />
       <AlertPicker value={alerts} onChange={setAlerts} />
       {error && <Alert tone="error">{error}</Alert>}
       <Button block disabled={!time} onClick={() => void save()}>{tr("Zapisz", "Save")}</Button>

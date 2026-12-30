@@ -29,7 +29,12 @@ public class ReminderNotificationService extends DelegationService {
         if (!manager.areNotificationsEnabled() || manager.getNotificationChannel(CHANNEL).getImportance() == NotificationManager.IMPORTANCE_NONE) {
             return false;
         }
-        manager.notify(platformTag, platformId, Notification.Builder.recoverBuilder(this, notification).setChannelId(CHANNEL).build());
+        manager.notify(platformTag, platformId, Notification.Builder.recoverBuilder(this, notification)
+                .setChannelId(CHANNEL)
+                .setCategory(Notification.CATEGORY_REMINDER)
+                // The browser marks its notifications as private, which hides the text on a locked screen.
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .build());
         return true;
     }
 }

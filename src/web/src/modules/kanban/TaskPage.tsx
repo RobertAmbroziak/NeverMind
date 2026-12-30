@@ -5,6 +5,7 @@ import { Alert } from "../../components/ui/Alert";
 import { Button } from "../../components/ui/Button";
 import { CheckBox, Chips, Empty, LoadState } from "../../components/ui/controls";
 import { Field } from "../../components/ui/Field";
+import { TimeField } from "../../components/ui/TimeField";
 import { Icon } from "../../components/ui/Icon";
 import { cx } from "../../lib/cx";
 import { tr } from "../../i18n";
@@ -96,7 +97,7 @@ function TaskForm({ board, task }: { board: Board; task: Task }) {
       </div>
       <div className="two">
         <Field label={tr("Termin", "Due date")} type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
-        <Field label={tr("Godzina", "Time")} type="time" value={dueTime} disabled={!dueDate} onChange={(e) => setDueTime(e.target.value)} />
+        <TimeField label={tr("Godzina", "Time")} value={dueTime} disabled={!dueDate} onChange={setDueTime} />
       </div>
       <fieldset className="group">
         <legend>{tr("Priorytet", "Priority")}</legend>
