@@ -5,7 +5,7 @@ import { ApkUpdateBanner } from "../components/InstallApp";
 import { PushBanner } from "../components/PushBanner";
 import { Alert } from "../components/ui/Alert";
 import { Avatar } from "../components/ui/Avatar";
-import { CheckBox, Empty, LoadState } from "../components/ui/controls";
+import { CheckBox, Empty, FinishedToggle, LoadState } from "../components/ui/controls";
 import { Icon } from "../components/ui/Icon";
 import { tr } from "../i18n";
 import { request } from "../lib/api";
@@ -25,6 +25,7 @@ interface HomeDto {
 export function HomePage() {
   const { user } = useAuth();
   const { data, error, reload } = useLoad(() => request<HomeDto>("/api/home", { auth: true }), []);
+  const [showDone, setShowDone] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   async function setDone(item: HomeItem, done: boolean) {
@@ -71,8 +72,9 @@ export function HomePage() {
 
       {actionError && <Alert tone="error">{actionError}</Alert>}
       {!data ? <LoadState error={error} reload={reload} /> : (() => {
-        const now = data.items.filter((i) => i.date <= data.today);
-        const later = data.items.filter((i) => i.date > data.today);
+        const visible = data.items.filter((i) => showDone || !i.done);
+        const now = visible.filter((i) => i.date <= data.today);
+        const later = visible.filter((i) => i.date > data.today);
         return (
           <>
             <section>
@@ -85,6 +87,7 @@ export function HomePage() {
                 {list(later)}
               </section>
             )}
+            <FinishedToggle count={data.items.filter((i) => i.done).length} shown={showDone} onChange={setShowDone} />
           </>
         );
       })()}

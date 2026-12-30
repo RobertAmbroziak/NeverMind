@@ -91,7 +91,10 @@ export function useAndroidRelease(): { release: AndroidRelease | null; insideApk
   const [value, setValue] = useState<AndroidRelease | null>(null);
   useEffect(() => {
     let active = true;
-    void (release ??= loadRelease()).then((r) => active && setValue(r));
+    void (release ??= loadRelease()).then((r) => {
+      if (!r) release = null; // e.g. the server was just restarting: the next page asks again
+      if (active) setValue(r);
+    });
     return () => {
       active = false;
     };
