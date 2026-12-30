@@ -15,7 +15,8 @@ public sealed record McpTaskInput(
     [property: Description("Optional details, plain text, up to 4000 characters.")] string? Note = null,
     [property: Description("Optional due date, yyyy-MM-dd.")] string? DueDate = null,
     [property: Description("Optional due time, HH:mm; needs dueDate.")] string? DueTime = null,
-    [property: Description("low, normal (default) or high.")] string? Priority = null);
+    [property: Description("low, normal (default) or high.")] string? Priority = null,
+    [property: Description("Optional colour for grouping: none, red, orange, yellow, green, blue or purple.")] string? Color = null);
 
 /// <summary>Kanban tools for AI assistants. Dates are strings, so a wrong one gets a clear answer instead of a protocol error.</summary>
 [McpServerToolType]
@@ -97,7 +98,7 @@ public sealed class KanbanTools(McpToolRunner run, KanbanService kanban, IOption
         run.WriteAsync(operationId, "create_tasks", new { boardId, columnId, tasks }, async () =>
         {
             if (tasks.Length is < 1 or > 50) throw new ModuleException(L.T("Podaj od 1 do 50 zadań.", "Give 1 to 50 tasks."));
-            var requests = tasks.Select(t => new TaskRequest(t.Title, t.Note, Date(t.DueDate), Time(t.DueTime, t.DueDate is not null), Priority(t.Priority) ?? TaskPriority.Normal)).ToList();
+            var requests = tasks.Select(t => new TaskRequest(t.Title, t.Note, Date(t.DueDate), Time(t.DueTime, t.DueDate is not null), Priority(t.Priority) ?? TaskPriority.Normal, Color(t.Color) ?? TaskColor.None)).ToList();
             var board = await kanban.GetBoardAsync(boardId, ct);
             var column = columnId is null ? board.Columns.FirstOrDefault() : board.Columns.SingleOrDefault(c => c.Id == columnId);
             if (column is null) throw ModuleException.NotFound();
@@ -114,8 +115,9 @@ public sealed class KanbanTools(McpToolRunner run, KanbanService kanban, IOption
         [Description("yyyy-MM-dd, or an empty string to remove it.")] string? dueDate = null,
         [Description("HH:mm, or an empty string to remove it.")] string? dueTime = null,
         [Description("low, normal or high.")] string? priority = null,
+        [Description("none, red, orange, yellow, green, blue or purple.")] string? color = null,
         CancellationToken ct = default) =>
-        run.WriteAsync(operationId, "update_task", new { taskId, title, note, dueDate, dueTime, priority }, async () =>
+        run.WriteAsync(operationId, "update_task", new { taskId, title, note, dueDate, dueTime, priority, color }, async () =>
         {
             var task = await kanban.GetTaskAsync(taskId, ct);
             var date = dueDate is null ? task.DueDate : Date(dueDate);
@@ -124,7 +126,8 @@ public sealed class KanbanTools(McpToolRunner run, KanbanService kanban, IOption
                 note ?? task.Note,
                 date,
                 dueTime is null ? task.DueTime : Time(dueTime, date is not null),
-                Priority(priority) ?? task.Priority), ct);
+                Priority(priority) ?? task.Priority,
+                Color(color) ?? task.Color), ct);
         }, ct);
 
     [McpServerTool(Name = "move_task", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false), McpMeta("securitySchemes", JsonValue = McpToolRunner.WriteSecurity),
@@ -173,6 +176,19 @@ public sealed class KanbanTools(McpToolRunner run, KanbanService kanban, IOption
             ? time
             : throw new ModuleException(L.T($"Nieprawidłowa godzina „{value}”. Użyj formatu GG:MM.", $"Invalid time “{value}”. Use HH:mm."));
     }
+
+    internal static TaskColor? Color(string? value) => value?.Trim().ToLowerInvariant() switch
+    {
+        null or "" => null,
+        "none" => TaskColor.None,
+        "red" => TaskColor.Red,
+        "orange" => TaskColor.Orange,
+        "yellow" => TaskColor.Yellow,
+        "green" => TaskColor.Green,
+        "blue" => TaskColor.Blue,
+        "purple" => TaskColor.Purple,
+        _ => throw new ModuleException(L.T("Kolor to none, red, orange, yellow, green, blue albo purple.", "Colour is none, red, orange, yellow, green, blue or purple.")),
+    };
 
     internal static TaskPriority? Priority(string? value) => value?.Trim().ToLowerInvariant() switch
     {

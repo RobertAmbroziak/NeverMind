@@ -706,6 +706,9 @@ namespace NeverMind.Migrations.SqlServer.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("Color")
+                        .HasColumnType("int");
+
                     b.Property<Guid>("ColumnId")
                         .HasColumnType("uniqueidentifier");
 

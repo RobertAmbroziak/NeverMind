@@ -177,6 +177,17 @@ textarea.field__input { resize: vertical; }
 .task--dragging { opacity: 0.35; }
 .task--overlay { padding: 14px; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55); border-color: var(--accent); }
 .task__handle { width: 32px; align-self: stretch; color: var(--muted); rotate: 0deg; }
+.color--red { --mark: #e5695b; }
+.color--orange { --mark: #e8964a; }
+.color--yellow { --mark: #e6cf57; }
+.color--green { --mark: #6fbf73; }
+.color--blue { --mark: #62a3e6; }
+.color--purple { --mark: #ab83e0; }
+.task:not(.color--none) { border-color: color-mix(in srgb, var(--mark) 45%, transparent); background: linear-gradient(90deg, color-mix(in srgb, var(--mark) 24%, var(--surface-2)), var(--surface-2)); box-shadow: inset 4px 0 0 var(--mark); }
+.colors { display: flex; flex-wrap: wrap; gap: 8px; }
+.color { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--line); background: var(--mark, var(--surface-2)); color: #14160d; }
+.color--none { color: var(--text); }
+.color[aria-pressed="true"] { border-color: var(--text); }
 .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 9px; background: color-mix(in srgb, var(--danger) 18%, transparent); color: var(--danger); }
 .task-title { display: flex; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
 .task-title .field__input { border: 0; background: none; padding-left: 0; font-size: 1.15rem; font-weight: 600; }
@@ -223,5 +234,20 @@ textarea.field__input { resize: vertical; }
   .fab { bottom: 32px; }
   .column { flex-basis: 310px; }
 }
-@media (max-width: 380px) { .two { grid-template-columns: 1fr; } }
+/* On a phone three columns fit side by side: a card is just its title and colour, the rest opens with a tap. */
+@media (max-width: 640px) {
+  .board { gap: 6px; margin: 0 -10px; padding: 0 0 16px; }
+  .column { flex: 1 0 104px; min-width: 0; max-width: 100%; border-radius: 14px; }
+  .column__head { flex-wrap: wrap; gap: 0 6px; min-height: 44px; padding: 6px 8px; border-radius: 14px 14px 0 0; }
+  .column__head h2 { font-size: 0.82rem; line-height: 1.2; }
+  .column__head > span { font-size: 0.8rem; color: var(--muted); }
+  .column__tasks { gap: 6px; padding: 6px; }
+  .column__add { margin: 0 6px 6px; font-size: 0.82rem; }
+  .column__add .field__input { padding: 8px; }
+  .task .check, .task__handle { display: none; }
+  .task__body { padding: 10px 8px 10px 11px; }
+  .task__title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; font-size: 0.85rem; line-height: 1.3; hyphens: auto; }
+  .task .row__meta { font-size: 0.74rem; }
+}
+@media (max-width: 380px) { .two:not(.two--always) { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

@@ -26,7 +26,7 @@ export function AlertPicker({ value, onChange }: { value: number[]; onChange: (a
       <legend>{tr("Kiedy powiadomić", "When to notify")}</legend>
       <Chips label={tr("Kiedy powiadomić", "When to notify")} options={options} selected={value} onSelect={toggle} />
       {custom ? (
-        <div className="inline">
+        <div className="two two--always">
           <input className="field__input" type="number" min={1} max={365} inputMode="numeric" aria-label={tr("Ile", "How many")} value={amount} onChange={(e) => setAmount(e.target.value)} />
           <select className="field__input" aria-label={tr("Jednostka", "Unit")} value={unit} onChange={(e) => setUnit(Number(e.target.value))}>
             <option value={1}>{tr("minut", "minutes")}</option>

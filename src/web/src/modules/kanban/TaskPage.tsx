@@ -6,11 +6,22 @@ import { Button } from "../../components/ui/Button";
 import { CheckBox, Chips, Empty, LoadState } from "../../components/ui/controls";
 import { Field } from "../../components/ui/Field";
 import { Icon } from "../../components/ui/Icon";
+import { cx } from "../../lib/cx";
 import { tr } from "../../i18n";
 import { shortTime } from "../../lib/dates";
 import { errorMessage } from "../../lib/errors";
 import { useLoad } from "../../lib/useLoad";
-import { kanbanApi, type Board, type Task } from "./api";
+import { kanbanApi, TASK_COLORS, type Board, type Task, type TaskColor } from "./api";
+
+const colorName = (color: TaskColor) => ({
+  none: tr("Bez koloru", "No colour"),
+  red: tr("Czerwony", "Red"),
+  orange: tr("Pomarańczowy", "Orange"),
+  yellow: tr("Żółty", "Yellow"),
+  green: tr("Zielony", "Green"),
+  blue: tr("Niebieski", "Blue"),
+  purple: tr("Fioletowy", "Purple"),
+})[color];
 
 export function TaskPage() {
   const { boardId = "", taskId = "" } = useParams();
@@ -33,6 +44,7 @@ function TaskForm({ board, task }: { board: Board; task: Task }) {
   const [dueDate, setDueDate] = useState(task.dueDate ?? "");
   const [dueTime, setDueTime] = useState(task.dueTime ? shortTime(task.dueTime) : "");
   const [priority, setPriority] = useState(task.priority);
+  const [color, setColor] = useState(task.color);
   const [columnId, setColumnId] = useState(task.columnId);
   const [done, setDone] = useState(task.done);
   const [busy, setBusy] = useState(false);
@@ -54,7 +66,7 @@ function TaskForm({ board, task }: { board: Board; task: Task }) {
   function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     void run(async () => {
-      await kanbanApi.updateTask(task.id, { title, note, dueDate: dueDate || null, dueTime: dueDate && dueTime ? `${dueTime}:00` : null, priority });
+      await kanbanApi.updateTask(task.id, { title, note, dueDate: dueDate || null, dueTime: dueDate && dueTime ? `${dueTime}:00` : null, priority, color });
       if (columnId !== task.columnId) await kanbanApi.moveTask(task.id, columnId, 1_000_000);
       else if (done !== task.done) await kanbanApi.setDone(task.id, done);
     });
@@ -93,6 +105,16 @@ function TaskForm({ board, task }: { board: Board; task: Task }) {
           { id: "normal", label: tr("Normalny", "Normal") },
           { id: "high", label: tr("Wysoki", "High") },
         ]} />
+      </fieldset>
+      <fieldset className="group">
+        <legend>{tr("Kolor", "Colour")}: {colorName(color).toLowerCase()}</legend>
+        <div className="colors" role="group" aria-label={tr("Kolor", "Colour")}>
+          {TASK_COLORS.map((c) => (
+            <button key={c} type="button" className={cx("color", `color--${c}`)} aria-pressed={c === color} aria-label={colorName(c)} title={colorName(c)} onClick={() => setColor(c)}>
+              {c === color && <Icon name="check" size={18} />}
+            </button>
+          ))}
+        </div>
       </fieldset>
       <fieldset className="group">
         <legend>{tr("Kolumna", "Column")} ({board.name})</legend>

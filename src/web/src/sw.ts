@@ -29,13 +29,14 @@ self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim(
 function show(message: PushMessage): Promise<void> {
   const pl = message.lang !== "en";
   // "actions" is missing from the TypeScript definitions; iPhones ignore it and only open the app.
-  const options: NotificationOptions & { actions?: { action: string; title: string }[]; renotify?: boolean } = {
+  const options: NotificationOptions & { actions?: { action: string; title: string }[]; renotify?: boolean; vibrate?: number[] } = {
     body: message.body,
     icon: "/icons/icon-192.png",
     badge: "/icons/badge.png",
     // The same reminder and date replaces its previous notification; different ones stay side by side.
     tag: message.tag,
     renotify: true,
+    vibrate: [250, 120, 250],
     data: message,
     actions: message.token
       ? [
