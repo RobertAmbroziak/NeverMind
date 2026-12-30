@@ -71,7 +71,7 @@ export function RemindersPage() {
               meta={meta(r)}
               tone={r.isOverdue ? "overdue" : undefined}
               to={`/przypomnienia/${r.id}`}
-              end={<Switch label={`${tr("Powiadomienia", "Notifications")}: ${r.title}`} checked={r.pushEnabled} onChange={(on) => void setPush(r.id, on)} />}
+              end={r.alerts.length > 0 && <Switch label={`${tr("Powiadomienia", "Notifications")}: ${r.title}`} checked={r.pushEnabled} onChange={(on) => void setPush(r.id, on)} />}
             />
           ))}
         </div>
