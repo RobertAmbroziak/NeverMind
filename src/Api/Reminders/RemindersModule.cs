@@ -31,7 +31,7 @@ public sealed class RemindersModule : IAppModule
             var today = await me.TodayAsync(ct);
             var userId = me.Id;
             var reminders = await db.Set<Reminder>().AsNoTracking().Include(r => r.Occurrences).Where(r => r.UserId == userId).ToListAsync(ct);
-            return reminders.Select(r => ToDto(r, today)).OrderBy(r => r.Next ?? DateOnly.MaxValue).ThenBy(r => r.Time).ThenBy(r => r.Title);
+            return reminders.OrderByDescending(r => r.CreatedAtUtc).Select(r => ToDto(r, today));
         });
 
         group.MapGet("/{id:guid}", async (Guid id, CurrentUser me, ReminderService service, CancellationToken ct) =>
@@ -72,6 +72,8 @@ public sealed class RemindersModule : IAppModule
                 r.ActiveFrom = today; // dates of the new schedule must not show up as overdue
             }
             Apply(r, request);
+            // A snooze from before must not fire when notifications are turned on again.
+            if (!r.PushEnabled) r.Occurrences.ForEach(o => o.SnoozedUntilUtc = null);
             ReminderService.Reschedule(r, await me.ZoneAsync(ct), DateTime.UtcNow);
             await db.SaveChangesAsync(ct);
             return Results.Ok(ToDto(r, today));
@@ -82,18 +84,6 @@ public sealed class RemindersModule : IAppModule
             var userId = me.Id;
             var deleted = await db.Set<Reminder>().Where(r => r.Id == id && r.UserId == userId).ExecuteDeleteAsync(ct);
             return deleted == 0 ? NotFound() : Results.NoContent();
-        });
-
-        group.MapPut("/{id:guid}/push", async (Guid id, PushToggleRequest request, CurrentUser me, ReminderService service, AppDbContext db, CancellationToken ct) =>
-        {
-            var r = await service.FindAsync(me.Id, id, ct);
-            if (r is null) return NotFound();
-            r.PushEnabled = request.Enabled;
-            // A snooze from before the pause must not fire when the reminder is turned on again.
-            if (!request.Enabled) r.Occurrences.ForEach(o => o.SnoozedUntilUtc = null);
-            ReminderService.Reschedule(r, await me.ZoneAsync(ct), DateTime.UtcNow);
-            await db.SaveChangesAsync(ct);
-            return Results.NoContent();
         });
 
         group.MapPut("/{id:guid}/occurrences/{date}/done", (Guid id, DateOnly date, CurrentUser me, ReminderService service, CancellationToken ct) =>

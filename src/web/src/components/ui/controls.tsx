@@ -20,6 +20,16 @@ export function CheckBox({ checked, onChange, label }: { checked: boolean; onCha
   );
 }
 
+/** × takes a finished thing off the list, the arrow brings it back. */
+export function FinishButton({ done, onChange, title }: { done: boolean; onChange: (done: boolean) => void; title: string }) {
+  const label = done ? tr("Przywróć", "Restore") : tr("Zrobione, ukryj", "Done, hide");
+  return (
+    <button type="button" className={cx("round-btn", done ? "round-btn--restore" : "round-btn--finish")} aria-label={`${label}: ${title}`} title={label} onClick={() => onChange(!done)}>
+      <span><Icon name={done ? "restore" : "close"} size={18} /></span>
+    </button>
+  );
+}
+
 /** Pills: one choice, or several when `selected` is a list. */
 export function Chips<T extends string | number>({ options, selected, onSelect, label }: {
   options: { id: T; label: string }[];
@@ -65,6 +75,18 @@ export function Row({ icon, title, meta, to, end, tone }: {
       {to ? <Link className="row__main" to={to}>{body}</Link> : <div className="row__main">{body}</div>}
       {end && <div className="row__end">{end}</div>}
     </div>
+  );
+}
+
+/** Previous and next page of a long list. */
+export function Pager({ page, pages, onChange }: { page: number; pages: number; onChange: (page: number) => void }) {
+  if (pages < 2) return null;
+  return (
+    <nav className="pager" aria-label={tr("Strony", "Pages")}>
+      <button type="button" className="icon-btn" disabled={page === 1} aria-label={tr("Poprzednia strona", "Previous page")} onClick={() => onChange(page - 1)}><Icon name="back" /></button>
+      <span aria-live="polite">{tr("Strona", "Page")} {page} {tr("z", "of")} {pages}</span>
+      <button type="button" className="icon-btn" disabled={page === pages} aria-label={tr("Następna strona", "Next page")} onClick={() => onChange(page + 1)}><Icon name="forward" /></button>
+    </nav>
   );
 }
 

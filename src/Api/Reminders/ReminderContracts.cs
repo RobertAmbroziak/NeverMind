@@ -36,8 +36,6 @@ public sealed record OccurrenceDto(DateOnly Date, DateTime? DoneAtUtc, DateTime?
 
 public sealed record ReminderDetailsDto(ReminderDto Reminder, List<OccurrenceDto> Open, List<OccurrenceDto> History);
 
-public sealed record PushToggleRequest(bool Enabled);
-
 public sealed record SnoozeRequest(int Minutes);
 
 public sealed record PushActionResult(DateTime? SnoozedUntilUtc);

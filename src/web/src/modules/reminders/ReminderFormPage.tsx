@@ -30,7 +30,7 @@ export function ReminderFormPage() {
     const defaults = await remindersApi.settings();
     return {
       title: "", note: null, kind: "general", amount: null, startDate: toIsoDate(new Date()), time: defaults.defaultTime,
-      repeat: "none", interval: 1, endDate: null, alerts: defaults.defaultAlerts, pushEnabled: defaults.defaultAlerts.length > 0,
+      repeat: "none", interval: 1, endDate: null, alerts: defaults.defaultAlerts, pushEnabled: true,
     };
   }, [id]);
 
@@ -44,7 +44,7 @@ export function ReminderFormPage() {
 
 function ReminderForm({ id, initial }: { id?: string; initial: ReminderInput }) {
   const navigate = useNavigate();
-  const [form, setForm] = useState<ReminderInput>({ ...initial, time: shortTime(initial.time) });
+  const [form, setForm] = useState<ReminderInput>({ ...initial, time: shortTime(initial.time), alerts: initial.pushEnabled ? initial.alerts : [] });
   const [amount, setAmount] = useState(initial.amount?.toString().replace(".", ",") ?? "");
   const [interval, setInterval] = useState(String(initial.interval));
   const [busy, setBusy] = useState(false);
@@ -66,7 +66,7 @@ function ReminderForm({ id, initial }: { id?: string; initial: ReminderInput }) 
     setBusy(true);
     setError(null);
     try {
-      const body: ReminderInput = { ...form, title: form.title.trim() || kindName(form.kind), time: `${form.time}:00`, amount: form.kind === "payment" ? value : null, interval: Number(interval) || 0 };
+      const body: ReminderInput = { ...form, title: form.title.trim() || kindName(form.kind), time: `${form.time}:00`, amount: form.kind === "payment" ? value : null, interval: Number(interval) || 0, pushEnabled: form.alerts.length > 0 };
       const saved = id ? await remindersApi.update(id, body) : await remindersApi.create(body);
       navigate(id ? `/przypomnienia/${saved.id}` : "/przypomnienia", { replace: true });
     } catch (err) {
@@ -126,11 +126,7 @@ function ReminderForm({ id, initial }: { id?: string; initial: ReminderInput }) 
         )}
       </fieldset>
 
-      {/* No time chosen = a silent reminder. Editing something else leaves one muted on the list as it is. */}
-      <AlertPicker value={form.alerts} onChange={(alerts) => set({ alerts, pushEnabled: alerts.length > 0 })} />
-      {form.alerts.length === 0
-        ? <p className="muted">{tr("Bez powiadomień, tylko na liście.", "No notifications, only on the list.")}</p>
-        : !form.pushEnabled && <p className="muted">{tr("Wyciszone suwakiem na liście przypomnień.", "Muted with the switch on the list of reminders.")}</p>}
+      <AlertPicker value={form.alerts} onChange={(alerts) => set({ alerts })} />
 
       <label className="field">
         <span className="field__label">{tr("Notatka (opcjonalnie)", "Note (optional)")}</span>

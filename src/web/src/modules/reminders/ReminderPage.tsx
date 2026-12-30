@@ -87,7 +87,7 @@ export function ReminderPage() {
 
       <Card title={tr("Powiadomienia", "Notifications")}>
         <p className="muted">
-          {!r.pushEnabled || r.alerts.length === 0 ? tr("Wyłączone", "Off") : r.alerts.map(alertText).join(", ")}
+          {!r.pushEnabled || r.alerts.length === 0 ? tr("Bez powiadomienia", "No notification") : r.alerts.map(alertText).join(", ")}
         </p>
       </Card>
 
