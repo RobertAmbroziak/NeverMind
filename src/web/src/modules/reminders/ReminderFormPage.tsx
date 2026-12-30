@@ -3,8 +3,9 @@ import { useNavigate, useParams } from "react-router-dom";
 import { PageHeader } from "../../components/layout/PageHeader";
 import { Alert } from "../../components/ui/Alert";
 import { Button } from "../../components/ui/Button";
-import { Chips, LoadState, Row, Switch } from "../../components/ui/controls";
+import { Chips, LoadState } from "../../components/ui/controls";
 import { Field } from "../../components/ui/Field";
+import { TimeField } from "../../components/ui/TimeField";
 import { tr } from "../../i18n";
 import { shortTime, toIsoDate } from "../../lib/dates";
 import { errorMessage } from "../../lib/errors";
@@ -29,7 +30,7 @@ export function ReminderFormPage() {
     const defaults = await remindersApi.settings();
     return {
       title: "", note: null, kind: "general", amount: null, startDate: toIsoDate(new Date()), time: defaults.defaultTime,
-      repeat: "none", interval: 1, endDate: null, alerts: defaults.defaultAlerts, pushEnabled: true,
+      repeat: "none", interval: 1, endDate: null, alerts: defaults.defaultAlerts, pushEnabled: defaults.defaultAlerts.length > 0,
     };
   }, [id]);
 
@@ -96,7 +97,7 @@ function ReminderForm({ id, initial }: { id?: string; initial: ReminderInput }) 
           type="date" required value={form.startDate} onChange={(e) => set({ startDate: e.target.value })}
           hint={form.kind === "anniversary" ? tr("Może być data urodzenia.", "It can be the date of birth.") : undefined}
         />
-        <Field label={tr("Godzina", "Time")} type="time" required value={form.time} onChange={(e) => set({ time: e.target.value })} />
+        <TimeField label={tr("Godzina", "Time")} required value={form.time} onChange={(time) => set({ time })} />
       </div>
 
       <fieldset className="group">
@@ -125,8 +126,11 @@ function ReminderForm({ id, initial }: { id?: string; initial: ReminderInput }) 
         )}
       </fieldset>
 
-      <Row icon="bell" title={tr("Powiadomienia push", "Push notifications")} meta={form.pushEnabled ? tr("Telefon przypomni o terminie", "The phone will remind you") : tr("Tylko na liście, bez powiadomień", "Only on the list, no notifications")} end={<Switch label={tr("Powiadomienia push", "Push notifications")} checked={form.pushEnabled} onChange={(pushEnabled) => set({ pushEnabled })} />} />
-      {form.pushEnabled && <AlertPicker value={form.alerts} onChange={(alerts) => set({ alerts })} />}
+      {/* No time chosen = a silent reminder. Editing something else leaves one muted on the list as it is. */}
+      <AlertPicker value={form.alerts} onChange={(alerts) => set({ alerts, pushEnabled: alerts.length > 0 })} />
+      {form.alerts.length === 0
+        ? <p className="muted">{tr("Bez powiadomień, tylko na liście.", "No notifications, only on the list.")}</p>
+        : !form.pushEnabled && <p className="muted">{tr("Wyciszone suwakiem na liście przypomnień.", "Muted with the switch on the list of reminders.")}</p>}
 
       <label className="field">
         <span className="field__label">{tr("Notatka (opcjonalnie)", "Note (optional)")}</span>
