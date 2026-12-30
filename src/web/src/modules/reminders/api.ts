@@ -50,7 +50,6 @@ export const remindersApi = {
   create: (body: ReminderInput) => request<ReminderDto>(base, { method: "POST", auth: true, body }),
   update: (id: string, body: ReminderInput) => request<ReminderDto>(`${base}/${id}`, { method: "PUT", auth: true, body }),
   remove: (id: string) => request<void>(`${base}/${id}`, { method: "DELETE", auth: true }),
-  setPush: (id: string, enabled: boolean) => request<void>(`${base}/${id}/push`, { method: "PUT", auth: true, body: { enabled } }),
   setDone: (id: string, date: string, done: boolean) =>
     request<void>(`${base}/${id}/occurrences/${date}/done`, { method: done ? "PUT" : "DELETE", auth: true }),
   cancelSnooze: (id: string, date: string) =>

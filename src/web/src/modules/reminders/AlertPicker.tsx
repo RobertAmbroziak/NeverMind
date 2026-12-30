@@ -6,7 +6,7 @@ import { alertText } from "./format";
 
 const PRESETS = [10080, 4320, 1440, 60, 0, -1440, -2880];
 
-/** When and how many times to notify. */
+/** When and how many times to notify. An empty list means no notification. */
 export function AlertPicker({ value, onChange }: { value: number[]; onChange: (alerts: number[]) => void }) {
   const [custom, setCustom] = useState(false);
   const [amount, setAmount] = useState("2");
@@ -15,16 +15,20 @@ export function AlertPicker({ value, onChange }: { value: number[]; onChange: (a
   const minutes = Math.round(Number(amount)) * unit * direction;
   const valid = Number(amount) >= 1 && minutes <= 365 * 1440 && minutes >= -30 * 1440;
 
-  const options = [...new Set([...PRESETS, ...value])].sort((a, b) => b - a).map((id) => ({ id, label: alertText(id) }));
+  const options: { id: number | "none"; label: string }[] = [
+    ...[...new Set([...PRESETS, ...value])].sort((a, b) => b - a).map((id) => ({ id, label: alertText(id) })),
+    { id: "none", label: tr("Bez powiadomienia", "No notification") },
+  ];
 
-  function toggle(id: number) {
-    onChange(value.includes(id) ? value.filter((v) => v !== id) : [...value, id]);
+  function toggle(id: number | "none") {
+    if (id === "none") onChange([]);
+    else onChange(value.includes(id) ? value.filter((v) => v !== id) : [...value, id]);
   }
 
   return (
     <fieldset className="group">
       <legend>{tr("Kiedy powiadomić", "When to notify")}</legend>
-      <Chips label={tr("Kiedy powiadomić", "When to notify")} options={options} selected={value} onSelect={toggle} />
+      <Chips label={tr("Kiedy powiadomić", "When to notify")} options={options} selected={value.length > 0 ? value : ["none"]} onSelect={toggle} />
       {custom ? (
         <div className="two two--always">
           <input className="field__input" type="number" min={1} max={365} inputMode="numeric" aria-label={tr("Ile", "How many")} value={amount} onChange={(e) => setAmount(e.target.value)} />
@@ -42,7 +46,11 @@ export function AlertPicker({ value, onChange }: { value: number[]; onChange: (a
       ) : (
         <button type="button" className="link-btn" onClick={() => setCustom(true)}>+ {tr("Inny czas", "Another time")}</button>
       )}
-      <p className="field__hint">{tr("Gdy oznaczysz termin jako wykonany, kolejne powiadomienia o nim nie przyjdą.", "Once you mark a date as done, no more notifications about it will come.")}</p>
+      <p className="field__hint">
+        {value.length > 0
+          ? tr("Gdy oznaczysz termin jako wykonany, kolejne powiadomienia o nim nie przyjdą.", "Once you mark a date as done, no more notifications about it will come.")
+          : tr("Telefon nie powiadomi. Przypomnienie będzie tylko na liście.", "The phone will not notify you. The reminder is only on the list.")}
+      </p>
     </fieldset>
   );
 }

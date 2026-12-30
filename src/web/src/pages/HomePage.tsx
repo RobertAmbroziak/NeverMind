@@ -5,7 +5,7 @@ import { ApkUpdateBanner } from "../components/InstallApp";
 import { PushBanner } from "../components/PushBanner";
 import { Alert } from "../components/ui/Alert";
 import { Avatar } from "../components/ui/Avatar";
-import { CheckBox, Empty, FinishedToggle, LoadState } from "../components/ui/controls";
+import { Empty, FinishButton, FinishedToggle, LoadState } from "../components/ui/controls";
 import { Icon } from "../components/ui/Icon";
 import { tr } from "../i18n";
 import { request } from "../lib/api";
@@ -99,7 +99,7 @@ function HomeRow({ item, today, onDone }: { item: HomeItem; today: string; onDon
   const overdue = !item.done && item.date < today;
   return (
     <li className={cx("row", item.done && "row--done")}>
-      <CheckBox checked={item.done} onChange={onDone} label={`${tr("Zrobione", "Done")}: ${item.title}`} />
+      <FinishButton done={item.done} onChange={onDone} title={item.title} />
       <Link className="row__main" to={item.url}>
         <span className="row__text">
           <span className="row__title">{item.title}</span>
