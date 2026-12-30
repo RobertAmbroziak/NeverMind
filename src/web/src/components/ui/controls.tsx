@@ -48,7 +48,7 @@ export function Row({ icon, title, meta, to, end, tone }: {
   meta?: ReactNode;
   to?: string;
   end?: ReactNode;
-  tone?: "overdue";
+  tone?: "overdue" | "finished";
 }) {
   const body = (
     <>
@@ -61,10 +61,21 @@ export function Row({ icon, title, meta, to, end, tone }: {
     </>
   );
   return (
-    <div className="row">
+    <div className={cx("row", tone === "finished" && "row--finished")}>
       {to ? <Link className="row__main" to={to}>{body}</Link> : <div className="row__main">{body}</div>}
       {end && <div className="row__end">{end}</div>}
     </div>
+  );
+}
+
+/** Hidden finished entries: how many there are and a button to show them. */
+export function FinishedToggle({ count, shown, onChange }: { count: number; shown: boolean; onChange: (shown: boolean) => void }) {
+  if (count === 0) return null;
+  return (
+    <button type="button" className="finished-toggle" aria-expanded={shown} onClick={() => onChange(!shown)}>
+      <Icon name="check" size={16} />
+      {shown ? tr("Ukryj zakończone", "Hide finished") : tr("Pokaż zakończone", "Show finished")} ({count})
+    </button>
   );
 }
 

@@ -3,11 +3,13 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import { AuthProvider } from "./auth/AuthContext";
+import { watchPresses } from "./lib/haptics";
 import { watchInstall } from "./lib/install";
 import { applyTheme, getTheme } from "./lib/theme";
 import "./index.css";
 
 watchInstall();
+watchPresses();
 applyTheme(getTheme());
 
 createRoot(document.getElementById("root")!).render(

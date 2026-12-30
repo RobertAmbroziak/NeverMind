@@ -40,14 +40,14 @@ export function InstallButton({ variant = "secondary" }: { variant?: "secondary"
   );
 }
 
-/** Link in the footer. Hidden on an iPhone, in the installed package and when nothing has been published. */
+/** Link in the footer. Hidden on an iPhone and when nothing has been published. */
 export function ApkLink() {
-  const { release, insideApk } = useAndroidRelease();
-  if (!release || insideApk || isAppleMobile()) return null;
+  const { release, insideApk, update } = useAndroidRelease();
+  if (!release || isAppleMobile()) return null;
   return (
     <a className="apk-link" href={release.url} download>
       <Icon name="download" size={18} />
-      {tr("Aplikacja na Androida (APK)", "Android app (APK)")} {release.versionName} · {(release.size / 1_048_576).toFixed(1)} MB
+      {tr("Aplikacja na Androida (APK)", "Android app (APK)")} {release.versionName} · {insideApk && !update ? tr("masz najnowszą", "up to date") : `${(release.size / 1_048_576).toFixed(1)} MB`}
     </a>
   );
 }
