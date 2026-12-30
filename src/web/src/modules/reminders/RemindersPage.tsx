@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { PageHeader } from "../../components/layout/PageHeader";
 import { Alert } from "../../components/ui/Alert";
-import { Chips, Empty, Fab, LoadState, Row, Switch } from "../../components/ui/controls";
+import { Chips, Empty, Fab, FinishedToggle, LoadState, Row, Switch } from "../../components/ui/controls";
 import { tr } from "../../i18n";
 import { money, relativeDate } from "../../lib/dates";
 import { errorMessage } from "../../lib/errors";
@@ -23,7 +23,11 @@ export function RemindersPage() {
   const { data, error, reload } = useLoad(remindersApi.list, []);
   const [filter, setFilter] = useState<Filter>("all");
   const [actionError, setActionError] = useState<string | null>(null);
-  const shown = data?.filter(FILTERS[filter]);
+  const [showFinished, setShowFinished] = useState(false);
+  const matching = data?.filter(FILTERS[filter]);
+  // Without a next date there is nothing left to do. The server sorts them last.
+  const finished = matching?.filter((r) => !r.next).length ?? 0;
+  const shown = showFinished ? matching : matching?.filter((r) => r.next);
 
   async function setPush(id: string, enabled: boolean) {
     setActionError(null);
@@ -60,22 +64,23 @@ export function RemindersPage() {
       />
       {actionError && <Alert tone="error">{actionError}</Alert>}
       {!shown ? <LoadState error={error} reload={reload} /> : shown.length === 0 ? (
-        <Empty icon="bell">{tr("Nic tu jeszcze nie ma. Dodaj pierwsze przypomnienie przyciskiem +.", "Nothing here yet. Add the first reminder with the + button.")}</Empty>
+        <Empty icon="bell">{finished > 0 ? tr("Wszystko załatwione.", "Everything is done.") : tr("Nic tu jeszcze nie ma. Dodaj pierwsze przypomnienie przyciskiem +.", "Nothing here yet. Add the first reminder with the + button.")}</Empty>
       ) : (
         <div className="list">
           {shown.map((r) => (
             <Row
               key={r.id}
-              icon={kindIcon(r)}
+              icon={r.next ? kindIcon(r) : "check"}
               title={r.title}
               meta={meta(r)}
-              tone={r.isOverdue ? "overdue" : undefined}
+              tone={r.isOverdue ? "overdue" : r.next ? undefined : "finished"}
               to={`/przypomnienia/${r.id}`}
-              end={r.alerts.length > 0 && <Switch label={`${tr("Powiadomienia", "Notifications")}: ${r.title}`} checked={r.pushEnabled} onChange={(on) => void setPush(r.id, on)} />}
+              end={r.next && r.alerts.length > 0 && <Switch label={`${tr("Powiadomienia", "Notifications")}: ${r.title}`} checked={r.pushEnabled} onChange={(on) => void setPush(r.id, on)} />}
             />
           ))}
         </div>
       )}
+      <FinishedToggle count={finished} shown={showFinished} onChange={setShowFinished} />
       <Fab to="/przypomnienia/nowe" label={tr("Nowe przypomnienie", "New reminder")} />
     </div>
   );
